@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Camera,
+  Eye,
   Maximize2,
   MessageCircle,
-  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
-import { GalleryLightbox } from "@/components/GalleryLightbox";
+import { GalleryLightbox, type LightboxGalleryItem } from "@/components/GalleryLightbox";
 import { InstagramIcon } from "@/components/Icons";
 import { Reveal } from "@/components/Reveal";
 import type {
@@ -29,45 +29,192 @@ interface GallerySectionProps {
   compactMode?: boolean;
 }
 
+interface GalleryCardModel extends LightboxGalleryItem {
+  aspectClass: string;
+  sizesHint: string;
+  isWideFinale?: boolean;
+}
+
+interface ShowcaseTemplate {
+  id: number;
+  category: string;
+  categoryLabel: string;
+  title: string;
+  description: string;
+  caption: string;
+  image_url: string;
+  aspectClass: string;
+  sizesHint: string;
+  isWideFinale?: boolean;
+}
+
+/**
+ * Curated dark-studio exhibition inspiration photographs aligned to our
+ * Porsche 911 colour palette. Automatically yields per-category when real
+ * customer project photographs are uploaded in /admin.
+ */
+const STUDIO_SHOWCASE_CATALOG: ShowcaseTemplate[] = [
+  {
+    id: -101,
+    category: "Interior Customization",
+    categoryLabel: "Ambient Cockpit Architecture",
+    title: "Ambient Lighting & Black Leather Cockpit",
+    description:
+      "Refined obsidian cabin styling with recessed electric-blue console illumination and silver trim detailing.",
+    caption:
+      "Studio style reference — request completed Coimbatore interior transformation photographs via WhatsApp.",
+    image_url: "/images/gallery/interior-customization.webp",
+    aspectClass: "aspect-[16/10]",
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+  },
+  {
+    id: -104,
+    category: "Lighting Upgrades",
+    categoryLabel: "Optical LED Engineering",
+    title: "Bi-LED Projector & Fog Lamp Optics",
+    description:
+      "Crisp ice-white headlamp projection and fog housing alignment tuned for night driving visibility.",
+    caption:
+      "Studio style reference — request completed Coimbatore projector and fog lamp installations via WhatsApp.",
+    image_url: "/images/gallery/lighting-upgrades.webp",
+    aspectClass: "aspect-[4/5]",
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+  },
+  {
+    id: -103,
+    category: "Audio System Installation",
+    categoryLabel: "Acoustic Staging & Bass",
+    title: "Custom Trunk Subwoofer & Audio Build",
+    description:
+      "Dedicated boot subwoofer enclosure, component staging, and clean concealed amplifier wiring.",
+    caption:
+      "Studio style reference — confirm current JBL & car audio build options with our VOC Park showroom.",
+    image_url: "/images/gallery/audio-system-installation.webp",
+    aspectClass: "aspect-[4/3]",
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+  },
+  {
+    id: -102,
+    category: "Seat Cover Installation",
+    categoryLabel: "Custom Diamond Upholstery",
+    title: "Diamond-Stitched Black Leather Upholstery",
+    description:
+      "Contour-tailored perforated black upholstery featuring sculpted bolsters and precision double seams.",
+    caption:
+      "Studio style reference — request real customer seat upholstery samples from our Coimbatore workshop.",
+    image_url: "/images/gallery/seat-cover-installation.webp",
+    aspectClass: "aspect-[4/3]",
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+  },
+  {
+    id: -105,
+    category: "Exterior Modifications",
+    categoryLabel: "Stealth Aero Styling",
+    title: "Satin & Gloss Black Aero Exterior",
+    description:
+      "Darkened front bumper aero styling, blackout accents, and flush exterior trim fitment.",
+    caption:
+      "Studio style reference — ask our showroom team for model-specific exterior styling examples.",
+    image_url: "/images/gallery/exterior-modifications.webp",
+    aspectClass: "aspect-[4/5]",
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+  },
+  {
+    id: -106,
+    category: "Premium Accessories",
+    categoryLabel: "Cockpit Hardware & Trim",
+    title: "Performance Steering & Cabin Accessories",
+    description:
+      "Tactile cockpit upgrades, concealed dashcam wiring, and tailored daily interior accessories.",
+    caption:
+      "Studio style reference — enquire directly for compatible dashboard & interior accessories.",
+    image_url: "/images/gallery/premium-accessories.webp",
+    aspectClass: "aspect-[16/10]",
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+  },
+  {
+    id: -107,
+    category: "Complete Car Transformation",
+    categoryLabel: "Full Showroom Build Concept",
+    title: "Complete Studio Interior & Exterior Upgrade",
+    description:
+      "Cohesive multi-stage transformation spanning seat covers, audio staging, LED optics, sun films, and stealth styling.",
+    caption:
+      "Studio style reference — schedule a complete vehicle consultation at Nehru Stadium Building, Coimbatore.",
+    image_url: "/images/gallery/complete-car-transformation.webp",
+    aspectClass: "aspect-[16/9] md:aspect-[21/9]",
+    sizesHint: "(max-width: 768px) 100vw, 1200px",
+    isWideFinale: true,
+  },
+];
+
+const FALLBACK_ASPECTS = ["aspect-[16/10]", "aspect-[4/3]", "aspect-[4/5]"];
+
 const BEFORE_AFTER_SLOTS = [
   {
     key: "interior",
     tab: "Car Interior",
     title: "Original vs. Modified Car Interior",
-    beforeLabel: "Original Factory Cabin",
-    afterLabel: "Modified Showroom Finish",
     categoryHint: "Interior Customization",
-    note: "Awaiting verified before-and-after interior photographs from 4 LINE CAR DECORS.",
+    previewImage: "/images/gallery/interior-customization.webp",
+    note: "Illustrative target cabin finish. Upload verified customer Before & After photos in Admin or request actual Coimbatore workshop pairs via WhatsApp.",
   },
   {
     key: "lighting",
     tab: "Lighting",
     title: "Original vs. Upgraded Lighting",
-    beforeLabel: "Factory Halogen / Stock Output",
-    afterLabel: "Upgraded LED / Fog Illumination",
     categoryHint: "Lighting Upgrades",
-    note: "Awaiting verified before-and-after lighting beam photographs from 4 LINE CAR DECORS.",
+    previewImage: "/images/gallery/lighting-upgrades.webp",
+    note: "Illustrative Bi-LED optical finish. Upload verified customer Before & After beam photos in Admin or request workshop photos via WhatsApp.",
   },
   {
     key: "seat-covers",
     tab: "Seat Covers",
     title: "Original vs. Custom Seat Covers",
-    beforeLabel: "Original Factory Upholstery",
-    afterLabel: "Custom Tailored Seat Fitment",
     categoryHint: "Seat Cover Installation",
-    note: "Awaiting verified before-and-after upholstery photographs from 4 LINE CAR DECORS.",
+    previewImage: "/images/gallery/seat-cover-installation.webp",
+    note: "Illustrative diamond upholstery finish. Upload verified customer Before & After seat pairs in Admin or request real samples via WhatsApp.",
   },
 ] as const;
 
-const ASPECT_CLASSES = [
-  "lg:col-span-7 aspect-[16/10]",
-  "lg:col-span-5 aspect-[4/5]",
-  "lg:col-span-4 aspect-[4/5]",
-  "lg:col-span-4 aspect-[4/3]",
-  "lg:col-span-4 aspect-[4/5]",
-  "lg:col-span-6 aspect-[16/10]",
-  "lg:col-span-6 aspect-[16/10]",
-];
+function buildCardFromUploaded(item: GalleryItem, idx: number): GalleryCardModel {
+  const aspectClass = item.is_featured
+    ? "aspect-[16/10]"
+    : FALLBACK_ASPECTS[idx % FALLBACK_ASPECTS.length];
+  return {
+    ...item,
+    image_url: item.is_before_after ? item.after_image_url || item.image_url : item.image_url,
+    isInspiration: false,
+    categoryLabel: item.vehicle_model || "Verified Showroom Installation",
+    aspectClass,
+    sizesHint: "(max-width: 768px) 100vw, 50vw",
+    isWideFinale: false,
+  };
+}
+
+function buildCardFromTemplate(tpl: ShowcaseTemplate): GalleryCardModel {
+  return {
+    id: tpl.id,
+    title: tpl.title,
+    category: tpl.category,
+    vehicle_model: "",
+    caption: tpl.caption,
+    description: tpl.description,
+    image_url: tpl.image_url,
+    before_image_url: "",
+    after_image_url: "",
+    is_before_after: false,
+    is_featured: Boolean(tpl.isWideFinale),
+    is_published: true,
+    sort_order: 99,
+    created_at: "",
+    isInspiration: true,
+    categoryLabel: tpl.categoryLabel,
+    aspectClass: tpl.aspectClass,
+    sizesHint: tpl.sizesHint,
+    isWideFinale: tpl.isWideFinale,
+  };
+}
 
 export function GallerySection({
   items,
@@ -90,13 +237,74 @@ export function GallerySection({
     return ["All", ...names];
   }, [galleryCategories, items]);
 
-  const standardAndFeaturedItems = useMemo(() => {
-    const base =
+  // Prioritize admin-uploaded showroom builds; fill remaining categories with curated studio references so zero empty containers ever appear.
+  const exhibitionCards = useMemo<GalleryCardModel[]>(() => {
+    const uploadedBuildItems = items.filter((item) => !item.is_before_after || Boolean(item.after_image_url || item.image_url));
+    const uploadedByCategory = new Set(
+      uploadedBuildItems.map((i) => i.category.toLowerCase())
+    );
+
+    const showcaseList: GalleryCardModel[] = [];
+    for (const tpl of STUDIO_SHOWCASE_CATALOG) {
+      if (!uploadedByCategory.has(tpl.category.toLowerCase())) {
+        showcaseList.push(buildCardFromTemplate(tpl));
+      }
+    }
+
+    // Handle any newly created custom admin category with a fallback showcase card if empty
+    for (let i = 0; i < galleryCategories.length; i++) {
+      const cat = galleryCategories[i];
+      const hasUploaded = uploadedByCategory.has(cat.name.toLowerCase());
+      const hasTemplate = STUDIO_SHOWCASE_CATALOG.some(
+        (t) => t.category.toLowerCase() === cat.name.toLowerCase()
+      );
+      if (!hasUploaded && !hasTemplate) {
+        showcaseList.push(
+          buildCardFromTemplate({
+            id: -300 - i,
+            category: cat.name,
+            categoryLabel: "Studio Reference Preview",
+            title: `${cat.name} Concept Showcase`,
+            description:
+              "Bespoke vehicle customization finished at our Coimbatore workshop. Replace with verified build photos in Admin.",
+            caption:
+              "Studio style reference — enquire directly on WhatsApp for vehicle-specific build examples.",
+            image_url: "/images/gallery/complete-car-transformation.webp",
+            aspectClass: "aspect-[4/3]",
+            sizesHint: "(max-width: 768px) 100vw, 50vw",
+          })
+        );
+      }
+    }
+
+    const uploadedCards = uploadedBuildItems.map(buildCardFromUploaded);
+    const combined = [...uploadedCards, ...showcaseList];
+
+    const filtered =
       activeCategory === "All"
-        ? items
-        : items.filter((item) => item.category === activeCategory);
-    return compactMode ? base.slice(0, 7) : base;
-  }, [items, activeCategory, compactMode]);
+        ? combined
+        : combined.filter((card) => card.category === activeCategory);
+
+    if (compactMode && activeCategory === "All") {
+      return filtered.slice(0, 12);
+    }
+    return filtered;
+  }, [items, galleryCategories, activeCategory, compactMode]);
+
+  const masonryCards = useMemo(() => {
+    if (exhibitionCards.length <= 1) return [];
+    if (activeCategory === "All") {
+      return exhibitionCards.filter((card) => !card.isWideFinale);
+    }
+    return exhibitionCards;
+  }, [exhibitionCards, activeCategory]);
+
+  const finaleCard = useMemo(() => {
+    if (exhibitionCards.length <= 1 || activeCategory !== "All") return null;
+    return exhibitionCards.find((card) => card.isWideFinale) ?? null;
+  }, [exhibitionCards, activeCategory]);
+
+  const singleSpotlightCard = exhibitionCards.length === 1 ? exhibitionCards[0] : null;
 
   const beforeAfterItems = useMemo(() => {
     const pairs = items.filter(
@@ -112,13 +320,10 @@ export function GallerySection({
     return pairs.filter((p) => p.category.toLowerCase().includes("seat"));
   }, [items, baFilter]);
 
-  const exhibitionPlaceholders = useMemo(() => {
-    const sourceCats =
-      activeCategory === "All"
-        ? galleryCategories.slice(0, 5)
-        : galleryCategories.filter((c) => c.name === activeCategory);
-    return sourceCats.length > 0 ? sourceCats : galleryCategories.slice(0, 3);
-  }, [galleryCategories, activeCategory]);
+  function openLightboxForCard(card: GalleryCardModel) {
+    const idx = exhibitionCards.findIndex((c) => c.id === card.id);
+    if (idx !== -1) setLightboxIndex(idx);
+  }
 
   return (
     <section
@@ -141,8 +346,8 @@ export function GallerySection({
                   Our Work &amp; Gallery
                 </h2>
                 <p className="text-sm sm:text-base text-[#8994A5]">
-                  Cinematic showcase of completed vehicle upgrades photographed at our
-                  Coimbatore showroom. Never stock images presented as customer builds.
+                  Cinematic automotive exhibition blending dark-studio style references with
+                  verified vehicle builds uploaded by our Coimbatore workshop.
                 </p>
               </div>
 
@@ -176,192 +381,285 @@ export function GallerySection({
             ))}
           </div>
 
-          {standardAndFeaturedItems.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-stretch">
-              {standardAndFeaturedItems.map((item, idx) => {
-                const layoutCls =
-                  item.is_featured || idx === 0
-                    ? "lg:col-span-7"
-                    : idx === 1
-                    ? "lg:col-span-5"
-                    : "lg:col-span-4";
-                const aspectCls =
-                  item.is_featured || idx === 0
-                    ? "aspect-[16/10]"
-                    : idx % 3 === 1
-                    ? "aspect-[4/5]"
-                    : "aspect-[4/3]";
+          <div className="space-y-8">
+            {/* Single-Category Filtered Spotlight Card */}
+            {singleSpotlightCard && (
+              <article className="group studio-card rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-[#C4CCD6]/18 transition-all duration-300 hover:border-[#1769FF]/70 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.34)]">
+                <button
+                  type="button"
+                  onClick={() => openLightboxForCard(singleSpotlightCard)}
+                  aria-label={`Inspect ${singleSpotlightCard.title}`}
+                  className="lg:col-span-7 relative aspect-[16/10] w-full overflow-hidden bg-[#030509] text-left cursor-pointer"
+                >
+                  <Image
+                    src={singleSpotlightCard.image_url}
+                    alt={singleSpotlightCard.caption || singleSpotlightCard.title}
+                    fill
+                    loading="lazy"
+                    unoptimized={singleSpotlightCard.image_url.startsWith("/api/media/")}
+                    sizes="(max-width: 1024px) 100vw, 720px"
+                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030509]/90 via-[#030509]/25 to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 bg-[#1769FF]/0 transition-colors duration-300 group-hover:bg-[#1769FF]/12" />
 
-                return (
+                  <span className="absolute top-3.5 left-3.5 rounded-sm bg-[#030509]/90 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.16em] uppercase text-[#8FCBFF]">
+                    {singleSpotlightCard.category}
+                  </span>
+
+                  <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-sm bg-[#030509]/90 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.14em] uppercase text-[#C4CCD6]">
+                    <span>
+                      {singleSpotlightCard.isInspiration ? "Studio Reference" : "Verified Build"}
+                    </span>
+                    <Maximize2 className="h-3 w-3 text-[#8FCBFF]" />
+                  </span>
+                </button>
+
+                <div className="lg:col-span-5 p-6 sm:p-8 bg-[#050912] flex flex-col justify-between gap-6 border-t lg:border-t-0 lg:border-l border-[#C4CCD6]/12">
+                  <div className="space-y-3">
+                    <span className="block font-mono-spec text-[10px] tracking-[0.22em] uppercase text-[#8FCBFF]">
+                      {singleSpotlightCard.categoryLabel}
+                    </span>
+                    <h3 className="font-display text-2xl sm:text-3xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors">
+                      {singleSpotlightCard.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#C4CCD6]/85">
+                      {singleSpotlightCard.description || singleSpotlightCard.caption}
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-[#C4CCD6]/12 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openLightboxForCard(singleSpotlightCard)}
+                      className="inline-flex items-center gap-2 rounded-sm bg-[#1769FF] px-4 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-white transition-all hover:bg-[#1769FF]/90 hover:shadow-[0_0_24px_rgba(23,105,255,0.5)]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>View Project</span>
+                    </button>
+
+                    <a
+                      href={buildWhatsAppUrl(
+                        `Hello 4 LINE CAR DECORS, could you share real ${singleSpotlightCard.category} photos and installation pricing for my car?`,
+                        whatsappNumber
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-mono-spec uppercase tracking-wider text-[#C4CCD6] hover:text-[#8FCBFF]"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                      <span>WhatsApp Enquiry</span>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            )}
+
+            {/* Two-Column Editorial Masonry Grid (Single-Column Mobile, Asymmetric 2-Col Tablet & Desktop) */}
+            {masonryCards.length > 0 && (
+              <div className="columns-1 md:columns-2 gap-6">
+                {masonryCards.map((card) => (
                   <article
-                    key={item.id}
-                    className={`group studio-card rounded-sm overflow-hidden flex flex-col justify-between transition-all duration-300 hover:border-[#1769FF]/55 ${layoutCls}`}
+                    key={card.id}
+                    className="group mb-6 inline-block w-full break-inside-avoid studio-card rounded-sm overflow-hidden border border-[#C4CCD6]/18 bg-[#050912] transition-all duration-300 hover:border-[#1769FF]/70 hover:shadow-[0_20px_50px_-18px_rgba(23,105,255,0.34)]"
                   >
                     <button
                       type="button"
-                      onClick={() => setLightboxIndex(idx)}
-                      className={`relative block w-full overflow-hidden bg-[#030509] text-left cursor-pointer ${aspectCls}`}
+                      onClick={() => openLightboxForCard(card)}
+                      aria-label={`View Project: ${card.title}`}
+                      className={`relative block w-full overflow-hidden bg-[#030509] text-left cursor-pointer ${card.aspectClass}`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.is_before_after ? item.after_image_url : item.image_url}
-                        alt={item.caption || item.title}
+                      <Image
+                        src={card.image_url}
+                        alt={card.caption || card.title}
+                        fill
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        unoptimized={card.image_url.startsWith("/api/media/")}
+                        sizes={card.sizesHint}
+                        className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                       />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030509]/90 via-[#030509]/20 to-transparent" />
-                      <div className="pointer-events-none absolute inset-0 bg-[#1769FF]/0 transition-colors duration-300 group-hover:bg-[#1769FF]/12" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050912] via-[#050912]/30 to-transparent" />
+                      <div className="pointer-events-none absolute inset-0 bg-[#1769FF]/0 transition-colors duration-300 group-hover:bg-[#1769FF]/14" />
 
-                      <span className="absolute top-3.5 left-3.5 rounded-sm bg-[#030509]/85 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.16em] uppercase text-[#8FCBFF]">
-                        {item.category}
+                      {/* Top-left Category Badge */}
+                      <span className="absolute top-3.5 left-3.5 rounded-sm bg-[#030509]/90 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.16em] uppercase text-[#8FCBFF]">
+                        {card.category}
                       </span>
 
-                      <span className="absolute top-3.5 right-3.5 rounded-sm bg-[#030509]/85 border border-[#C4CCD6]/25 p-2 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Maximize2 className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                      {/* Top-right Authenticity Distinction + Expand Indicator */}
+                      <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-sm bg-[#030509]/90 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.14em] uppercase text-[#C4CCD6] transition-colors group-hover:border-[#1769FF]/60">
+                        <span>{card.isInspiration ? "Studio Reference" : "Verified Build"}</span>
+                        <Maximize2 className="h-3 w-3 text-[#8FCBFF]" />
                       </span>
-
-                      <div className="absolute bottom-4 left-4 right-4 space-y-1">
-                        {item.vehicle_model && (
-                          <p className="font-mono-spec text-[10px] tracking-[0.2em] uppercase text-[#8FCBFF]">
-                            {item.vehicle_model}
-                          </p>
-                        )}
-                        <h3 className="font-display text-lg sm:text-xl font-semibold text-white">
-                          {item.title}
-                        </h3>
-                        {(item.caption || item.description) && (
-                          <p className="text-xs text-[#C4CCD6]/85 line-clamp-2">
-                            {item.caption || item.description}
-                          </p>
-                        )}
-                      </div>
                     </button>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            /* Editorial Placeholder Grid consistent with Brand Aesthetic + Instagram Feed */
-            <div className="space-y-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
-                {exhibitionPlaceholders.map((cat, idx) => {
-                  const slotCls = ASPECT_CLASSES[idx % ASPECT_CLASSES.length];
-                  return (
-                    <div
-                      key={cat.slug}
-                      className={`relative overflow-hidden rounded-sm border border-[#C4CCD6]/15 bg-gradient-to-br from-[#0B1322] via-[#050912] to-[#030509] p-6 flex flex-col justify-between ${slotCls}`}
-                    >
-                      {/* Subtle Studio LED Light Lines matching Porsche studio aesthetic */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#8FCBFF]/50 to-transparent"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-[#1769FF]/15 blur-3xl"
-                      />
 
-                      <div className="relative flex items-center justify-between gap-2">
-                        <span className="rounded-sm border border-[#1769FF]/40 bg-[#030509]/85 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.18em] uppercase text-[#8FCBFF]">
-                          {cat.name}
+                    <div className="p-5 sm:p-6 space-y-3 bg-[#050912] border-t border-[#C4CCD6]/10">
+                      <div className="space-y-1.5">
+                        <span className="block font-mono-spec text-[10px] tracking-[0.22em] uppercase text-[#8FCBFF]">
+                          {card.categoryLabel}
                         </span>
-                        <span className="font-mono-spec text-[10px] tracking-[0.16em] uppercase text-[#8994A5]">
-                          Admin Slot
-                        </span>
-                      </div>
-
-                      <div className="relative space-y-2 max-w-md my-auto py-4">
-                        <Camera className="h-6 w-6 text-[#1769FF]/80" />
-                        <h3 className="font-display text-xl font-medium text-white">
-                          {cat.name} Showcase
+                        <h3 className="font-display text-lg sm:text-xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors">
+                          {card.title}
                         </h3>
-                        <p className="text-xs leading-relaxed text-[#8994A5]">
-                          Awaiting verified customer build photographs from 4 LINE CAR DECORS.
-                          Upload authentic studio photos in the Admin Console.
+                        <p className="text-xs sm:text-sm leading-relaxed text-[#8994A5] line-clamp-2">
+                          {card.description || card.caption}
                         </p>
                       </div>
 
-                      <div className="relative flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#C4CCD6]/10">
+                      <div className="pt-3 border-t border-[#C4CCD6]/10 flex items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => openLightboxForCard(card)}
+                          className="inline-flex items-center gap-1.5 rounded-sm border border-[#1769FF]/60 bg-[#1769FF]/15 px-3.5 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition-all hover:bg-[#1769FF] hover:shadow-[0_0_20px_rgba(23,105,255,0.45)]"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                          <span>View Project</span>
+                        </button>
+
                         <a
                           href={buildWhatsAppUrl(
-                            `Hello 4 LINE CAR DECORS, could you share recent ${cat.name} photos from your workshop?`,
+                            `Hello 4 LINE CAR DECORS, could you share real ${card.category} photos from your Coimbatore workshop?`,
                             whatsappNumber
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8FCBFF] hover:text-white"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-mono-spec uppercase tracking-wider text-[#C4CCD6] hover:text-[#8FCBFF] transition-colors"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                          <span>Request Build Photos</span>
+                          <MessageCircle className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                          <span>Enquire</span>
                         </a>
-                        <Link
-                          href="/admin"
-                          className="text-[11px] font-mono-spec uppercase tracking-wider text-[#8994A5] hover:text-white"
-                        >
-                          Replace in Admin →
-                        </Link>
                       </div>
                     </div>
-                  );
-                })}
+                  </article>
+                ))}
               </div>
+            )}
 
-              {/* Instagram Integration Bar */}
-              <div className="studio-card rounded-sm p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2 max-w-2xl">
-                  <div className="flex items-center gap-2.5 font-mono-spec text-[11px] tracking-[0.2em] uppercase text-[#8FCBFF]">
-                    <InstagramIcon className="h-4 w-4" />
-                    <span>{instagram.handle}</span>
-                    <span className="text-[#8994A5]">•</span>
-                    <span className="text-[#8994A5]">
-                      {instagram.connected ? "Live Feed Active" : "Direct Profile Link"}
+            {/* Wide Full-Span Featured Transformation Card */}
+            {finaleCard && (
+              <article className="group studio-card rounded-sm overflow-hidden border border-[#C4CCD6]/18 bg-[#050912] transition-all duration-300 hover:border-[#1769FF]/70 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.34)]">
+                <button
+                  type="button"
+                  onClick={() => openLightboxForCard(finaleCard)}
+                  aria-label={`View Project: ${finaleCard.title}`}
+                  className="relative block w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden bg-[#030509] text-left cursor-pointer"
+                >
+                  <Image
+                    src={finaleCard.image_url}
+                    alt={finaleCard.caption || finaleCard.title}
+                    fill
+                    loading="lazy"
+                    unoptimized={finaleCard.image_url.startsWith("/api/media/")}
+                    sizes="(max-width: 768px) 100vw, 1280px"
+                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050912] via-[#050912]/35 to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 bg-[#1769FF]/0 transition-colors duration-300 group-hover:bg-[#1769FF]/12" />
+
+                  <span className="absolute top-3.5 left-3.5 rounded-sm bg-[#030509]/90 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.16em] uppercase text-[#8FCBFF]">
+                    {finaleCard.category}
+                  </span>
+
+                  <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-sm bg-[#030509]/90 border border-[#C4CCD6]/25 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.14em] uppercase text-[#C4CCD6]">
+                    <span>{finaleCard.isInspiration ? "Studio Reference" : "Verified Build"}</span>
+                    <Maximize2 className="h-3 w-3 text-[#8FCBFF]" />
+                  </span>
+                </button>
+
+                <div className="p-5 sm:p-6 bg-[#050912] border-t border-[#C4CCD6]/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1 max-w-2xl">
+                    <span className="block font-mono-spec text-[10px] tracking-[0.22em] uppercase text-[#8FCBFF]">
+                      {finaleCard.categoryLabel}
                     </span>
+                    <h3 className="font-display text-lg sm:text-2xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors">
+                      {finaleCard.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#8994A5]">
+                      {finaleCard.description || finaleCard.caption}
+                    </p>
                   </div>
-                  <p className="text-sm text-[#C4CCD6]/85">{instagram.statusNote}</p>
-                </div>
 
-                {instagram.connected && instagram.media.length > 0 ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 shrink-0">
-                    {instagram.media.slice(0, 6).map((post) => (
-                      <a
-                        key={post.id}
-                        href={post.permalink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-16 w-16 overflow-hidden rounded-sm border border-[#C4CCD6]/20 bg-[#030509] block group"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={post.thumbnailUrl || post.mediaUrl}
-                          alt={post.caption || "4 LINE CAR DECORS Instagram"}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-3 shrink-0">
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openLightboxForCard(finaleCard)}
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-[#1769FF]/60 bg-[#1769FF]/15 px-4 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-white transition-all hover:bg-[#1769FF] hover:shadow-[0_0_20px_rgba(23,105,255,0.45)]"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                      <span>View Project</span>
+                    </button>
                     <a
-                      href={instagram.profileUrl}
+                      href={buildWhatsAppUrl(
+                        `Hello 4 LINE CAR DECORS, I am planning a ${finaleCard.category} package for my car. Please share options and pricing.`,
+                        whatsappNumber
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-sm bg-[#1769FF] px-5 py-3 text-xs font-semibold tracking-[0.14em] uppercase text-white hover:bg-[#1769FF]/90"
+                      className="inline-flex items-center gap-1.5 text-xs font-mono-spec uppercase tracking-wider text-[#C4CCD6] hover:text-[#8FCBFF]"
                     >
-                      <InstagramIcon className="h-4 w-4" />
-                      <span>Follow {instagram.handle}</span>
+                      <MessageCircle className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                      <span>Enquire</span>
                     </a>
-                    <Link
-                      href="/admin"
-                      className="inline-flex items-center gap-2 rounded-sm border border-[#C4CCD6]/25 px-5 py-3 text-xs font-semibold tracking-[0.14em] uppercase text-white hover:border-[#8FCBFF]"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[#8FCBFF]" />
-                      <span>Admin Photo Upload</span>
-                    </Link>
                   </div>
-                )}
+                </div>
+              </article>
+            )}
+
+            {/* Instagram Integration Bar */}
+            <div className="studio-card rounded-sm p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <div className="flex items-center gap-2.5 font-mono-spec text-[11px] tracking-[0.2em] uppercase text-[#8FCBFF]">
+                  <InstagramIcon className="h-4 w-4" />
+                  <span>{instagram.handle}</span>
+                  <span className="text-[#8994A5]">•</span>
+                  <span className="text-[#8994A5]">
+                    {instagram.connected ? "Live Feed Active" : "Direct Profile Link"}
+                  </span>
+                </div>
+                <p className="text-sm text-[#C4CCD6]/85">{instagram.statusNote}</p>
               </div>
+
+              {instagram.connected && instagram.media.length > 0 ? (
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 shrink-0">
+                  {instagram.media.slice(0, 6).map((post) => (
+                    <a
+                      key={post.id}
+                      href={post.permalink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-16 w-16 overflow-hidden rounded-sm border border-[#C4CCD6]/20 bg-[#030509] block group"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={post.thumbnailUrl || post.mediaUrl}
+                        alt={post.caption || "4 LINE CAR DECORS Instagram"}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-3 shrink-0">
+                  <a
+                    href={instagram.profileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-sm bg-[#1769FF] px-5 py-3 text-xs font-semibold tracking-[0.14em] uppercase text-white hover:bg-[#1769FF]/90"
+                  >
+                    <InstagramIcon className="h-4 w-4" />
+                    <span>Follow {instagram.handle}</span>
+                  </a>
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-2 rounded-sm border border-[#C4CCD6]/25 px-5 py-3 text-xs font-semibold tracking-[0.14em] uppercase text-white hover:border-[#8FCBFF]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#8FCBFF]" />
+                    <span>Admin Photo Upload</span>
+                  </Link>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
 
         {/* PART 2: Interactive Before & After Transformation Section */}
@@ -445,40 +743,35 @@ export function GallerySection({
               ).map((slot) => (
                 <div
                   key={slot.key}
-                  className="studio-card rounded-sm overflow-hidden flex flex-col justify-between"
+                  className="group studio-card rounded-sm overflow-hidden flex flex-col justify-between border border-[#C4CCD6]/18 transition-all duration-300 hover:border-[#1769FF]/60"
                 >
-                  {/* Brand-matched interactive comparison split preview placeholder */}
-                  <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#C4CCD6]/15 bg-[#030509] flex">
-                    <div className="w-1/2 h-full bg-[#060911] border-r border-[#8FCBFF]/40 p-4 flex flex-col justify-between">
-                      <span className="self-start rounded-sm border border-[#C4CCD6]/25 bg-[#030509] px-2 py-0.5 font-mono-spec text-[9px] tracking-[0.16em] uppercase text-[#C4CCD6]">
-                        Before
-                      </span>
-                      <p className="text-[11px] text-[#8994A5] leading-snug">
-                        {slot.beforeLabel}
-                      </p>
-                    </div>
-                    <div className="w-1/2 h-full bg-gradient-to-br from-[#0A162B] to-[#040812] p-4 flex flex-col justify-between items-end text-right">
-                      <span className="rounded-sm bg-[#1769FF]/90 px-2 py-0.5 font-mono-spec text-[9px] tracking-[0.16em] uppercase text-white">
-                        After
-                      </span>
-                      <p className="text-[11px] text-[#C4CCD6] leading-snug">
-                        {slot.afterLabel}
-                      </p>
-                    </div>
-                    <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-[#8FCBFF] bg-[#030509] text-[#8FCBFF] shadow-[0_0_20px_rgba(23,105,255,0.65)]">
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                    </div>
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#C4CCD6]/15 bg-[#030509]">
+                    <Image
+                      src={slot.previewImage}
+                      alt={`${slot.title} style preview`}
+                      fill
+                      loading="lazy"
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030509]/90 via-[#030509]/25 to-transparent" />
+                    <span className="absolute top-3 left-3 rounded-sm border border-[#C4CCD6]/25 bg-[#030509]/90 px-2.5 py-1 font-mono-spec text-[9px] tracking-[0.16em] uppercase text-[#8FCBFF]">
+                      {slot.categoryHint}
+                    </span>
+                    <span className="absolute top-3 right-3 rounded-sm border border-[#1769FF]/45 bg-[#030509]/90 px-2.5 py-1 font-mono-spec text-[9px] tracking-[0.14em] uppercase text-[#C4CCD6]">
+                      Style Preview
+                    </span>
                   </div>
 
-                  <div className="p-5 space-y-3">
+                  <div className="p-5 space-y-3 bg-[#050912]">
                     <span className="font-mono-spec text-[10px] tracking-[0.18em] uppercase text-[#8FCBFF]">
-                      {slot.categoryHint}
+                      Transformation Reference
                     </span>
                     <h4 className="font-display text-lg font-medium text-white">
                       {slot.title}
                     </h4>
                     <p className="text-xs leading-relaxed text-[#8994A5]">{slot.note}</p>
-                    <div className="pt-2 flex items-center justify-between text-[11px]">
+                    <div className="pt-2 border-t border-[#C4CCD6]/10 flex items-center justify-between text-[11px]">
                       <a
                         href={buildWhatsAppUrl(
                           `Hello 4 LINE CAR DECORS, please share real before & after photos of your ${slot.categoryHint} work.`,
@@ -506,7 +799,7 @@ export function GallerySection({
       </div>
 
       <GalleryLightbox
-        items={standardAndFeaturedItems}
+        items={exhibitionCards}
         activeIndex={lightboxIndex}
         whatsappNumber={whatsappNumber}
         onClose={() => setLightboxIndex(null)}
