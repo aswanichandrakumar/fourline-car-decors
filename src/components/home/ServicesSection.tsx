@@ -83,18 +83,24 @@ export function ServicesSection({ services, whatsappNumber }: ServicesSectionPro
               </div>
 
               <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-12">
-                <div className="md:col-span-6 relative min-h-[240px] sm:min-h-[300px] overflow-hidden bg-[#030509]">
+                <div className="md:col-span-6 relative aspect-[4/3] md:aspect-auto md:min-h-[380px] overflow-hidden bg-[#030509]">
                   <AnimatePresence mode="wait">
-                    <motion.img
+                    <motion.div
                       key={activeSpotlight.slug}
-                      src={activeSpotlight.image_url}
-                      alt={activeSpotlight.name}
                       initial={{ opacity: 0.35, scale: 1.04 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0.35 }}
                       transition={{ duration: 0.45 }}
-                      className="h-full w-full object-cover"
-                    />
+                      className="absolute inset-0"
+                    >
+                      <Image
+                        src={activeSpotlight.image_url}
+                        alt={activeSpotlight.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 420px"
+                        className="object-cover object-center"
+                      />
+                    </motion.div>
                   </AnimatePresence>
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080D17]/80 via-transparent to-transparent" />
                 </div>
@@ -152,10 +158,10 @@ export function ServicesSection({ services, whatsappNumber }: ServicesSectionPro
           </Reveal>
         )}
 
-        {/* Complete 10-Service Editorial Grid (Distinct category photography per card) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Complete 10-Service Balanced Editorial Grid (2-3-3-2 rhythm: 0 empty grid cells) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 items-stretch">
           {services.map((service, index) => {
-            const isHeroSpan = index === 0 || index === 7;
+            const isWideRowCard = index < 2 || index >= 8;
             const waHref = buildWhatsAppUrl(
               buildServiceEnquiryMessage(service.name),
               whatsappNumber
@@ -164,20 +170,22 @@ export function ServicesSection({ services, whatsappNumber }: ServicesSectionPro
               <Reveal
                 key={service.slug}
                 delay={Math.min(index * 0.04, 0.25)}
-                className={isHeroSpan ? "lg:col-span-2" : ""}
+                className={
+                  isWideRowCard ? "lg:col-span-3 h-full" : "lg:col-span-2 h-full"
+                }
               >
-                <article className="group studio-card h-full rounded-sm overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.28)]">
+                <article className="group studio-card h-full rounded-sm overflow-hidden flex flex-col border border-[#C4CCD6]/15 transition-all duration-300 hover:-translate-y-1 hover:border-[#1769FF]/55 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.28)]">
                   <div
-                    className={`relative overflow-hidden bg-[#030509] ${
-                      isHeroSpan ? "aspect-[16/9] sm:aspect-[21/10]" : "aspect-[4/3]"
+                    className={`relative w-full shrink-0 overflow-hidden bg-[#030509] ${
+                      isWideRowCard ? "aspect-[16/10]" : "aspect-[4/3]"
                     }`}
                   >
                     <Image
                       src={service.image_url}
                       alt={`${service.name} at 4 LINE CAR DECORS Coimbatore`}
                       fill
-                      sizes={isHeroSpan ? "(max-width: 1024px) 100vw, 66vw" : "(max-width: 768px) 100vw, 33vw"}
-                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      sizes={isWideRowCard ? "(max-width: 1024px) 100vw, 50vw" : "(max-width: 768px) 100vw, 33vw"}
+                      className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101722] via-transparent to-transparent opacity-80" />
                     <span className="absolute top-3.5 left-3.5 rounded-sm bg-[#030509]/85 border border-[#C4CCD6]/20 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.2em] text-[#8FCBFF]">
@@ -185,17 +193,17 @@ export function ServicesSection({ services, whatsappNumber }: ServicesSectionPro
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between p-6 space-y-5">
+                  <div className="flex flex-1 flex-col justify-between p-6 gap-5">
                     <div className="space-y-2.5">
                       <h3 className="font-display text-xl font-semibold tracking-tight text-white group-hover:text-[#8FCBFF] transition-colors">
                         {service.name}
                       </h3>
-                      <p className="text-sm leading-relaxed text-[#8994A5]">
+                      <p className="text-sm leading-relaxed text-[#8994A5] line-clamp-3">
                         {service.short_description}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#C4CCD6]/10">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#C4CCD6]/10 mt-auto">
                       <Link
                         href={`/services/${service.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.14em] uppercase text-[#C4CCD6] hover:text-white transition-colors"

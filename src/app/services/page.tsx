@@ -58,13 +58,13 @@ export default async function ServicesPage() {
                 key={svc.slug}
                 className="studio-card rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12"
               >
-                <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto bg-[#030509] overflow-hidden">
+                <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[340px] bg-[#030509] overflow-hidden">
                   <Image
                     src={svc.image_url}
                     alt={svc.name}
                     fill
                     sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover"
+                    className="object-cover object-center"
                   />
                   <span className="absolute top-4 left-4 rounded-sm bg-[#030509]/85 border border-[#C4CCD6]/25 px-3 py-1 font-mono-spec text-xs text-[#8FCBFF]">
                     {String(idx + 1).padStart(2, "0")}

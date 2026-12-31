@@ -146,27 +146,20 @@ export function ProductsSection({
 
         {/* Published Database Products (Rendered whenever owner adds verified SKUs) */}
         {filteredProducts.length > 0 && (
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
-            {filteredProducts.map((product, idx) => {
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            {filteredProducts.map((product) => {
               const waHref = buildWhatsAppUrl(
                 buildProductEnquiryMessage(product.name, product.brand),
                 whatsappNumber
               );
-              const isFeature = idx === 0 && filteredProducts.length > 2;
               return (
                 <article
                   key={product.id}
-                  className={`group studio-card rounded-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-[#1769FF]/50 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.32)] ${
-                    isFeature
-                      ? "lg:col-span-6 flex flex-col sm:flex-row"
-                      : "lg:col-span-3 flex flex-col justify-between"
-                  }`}
+                  className="group studio-card h-full rounded-sm overflow-hidden flex flex-col border border-[#C4CCD6]/15 transition-all duration-300 hover:-translate-y-1 hover:border-[#1769FF]/55 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.32)]"
                 >
                   <Link
                     href={`/products/${product.slug}`}
-                    className={`block relative shrink-0 bg-[#030509] ${
-                      isFeature ? "w-full sm:w-[54%] flex items-center" : "w-full"
-                    }`}
+                    className="block relative w-full shrink-0 bg-[#030509]"
                   >
                     <div className="relative w-full aspect-[4/5] overflow-hidden">
                       {product.image_url ? (
@@ -175,14 +168,15 @@ export function ProductsSection({
                           alt={product.name}
                           fill
                           unoptimized={product.image_url.startsWith("/api/media/")}
-                          sizes="(max-width: 768px) 100vw, 25vw"
-                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                       ) : (
                         <div className="h-full w-full flex items-center justify-center bg-[#030509] text-[#8994A5]">
                           <Layers className="h-10 w-10 text-[#1769FF]/50" />
                         </div>
                       )}
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030509]/80 via-transparent to-transparent" />
                       <div className="pointer-events-none absolute inset-0 bg-[#1769FF]/0 transition-colors duration-300 group-hover:bg-[#1769FF]/12" />
                       {product.availability_status && (
                         <span className="absolute top-3 left-3 rounded-sm bg-[#030509]/90 border border-[#8FCBFF]/40 px-2.5 py-1 font-mono-spec text-[10px] tracking-[0.16em] uppercase text-[#8FCBFF]">
@@ -192,11 +186,7 @@ export function ProductsSection({
                     </div>
                   </Link>
 
-                  <div
-                    className={`flex flex-1 min-w-0 flex-col justify-between p-5 space-y-4 ${
-                      isFeature ? "sm:p-6" : ""
-                    }`}
-                  >
+                  <div className="flex flex-1 min-w-0 flex-col justify-between p-5 sm:p-6 gap-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2 text-[10px] font-mono-spec uppercase tracking-[0.18em]">
                         <span className="text-[#8FCBFF] truncate">{product.category_name}</span>
@@ -205,16 +195,16 @@ export function ProductsSection({
                         )}
                       </div>
                       <Link href={`/products/${product.slug}`}>
-                        <h3 className="font-display text-lg sm:text-xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors">
+                        <h3 className="font-display text-lg sm:text-xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors line-clamp-2">
                           {product.name}
                         </h3>
                       </Link>
-                      <p className="text-xs sm:text-sm text-[#8994A5] line-clamp-3">
+                      <p className="text-xs sm:text-sm text-[#8994A5] line-clamp-2 leading-relaxed">
                         {product.short_description}
                       </p>
                     </div>
 
-                    <div className="pt-4 border-t border-[#C4CCD6]/10 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="pt-4 border-t border-[#C4CCD6]/12 flex flex-wrap items-center justify-between gap-2.5 mt-auto">
                       <Link
                         href={`/products/${product.slug}`}
                         className="text-xs font-semibold tracking-[0.12em] uppercase text-[#C4CCD6] hover:text-white inline-flex items-center gap-1"
@@ -239,7 +229,7 @@ export function ProductsSection({
           </div>
         )}
 
-        {/* Asymmetric 4:5 Studio Category Catalogue */}
+        {/* Balanced 3x3 Photographic 4:5 Studio Category Catalogue (Equal card heights & zero leftover cells) */}
         {(!compactMode || filteredProducts.length === 0) && (
           <div className="mt-10 space-y-6">
             {filteredCategories.length === 0 ? (
@@ -248,25 +238,18 @@ export function ProductsSection({
                 WhatsApp.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
                 {filteredCategories.map((cat, idx) => {
-                  const isLead = idx === 0 || idx === 5;
                   const imgSrc = cat.image_url || `/images/products/${cat.slug}.webp`;
                   return (
                     <article
                       key={cat.slug}
-                      className={`group studio-card rounded-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-[#1769FF]/60 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.32)] ${
-                        isLead
-                          ? "lg:col-span-6 flex flex-col sm:flex-row"
-                          : "lg:col-span-3 flex flex-col justify-between"
-                      }`}
+                      className="group studio-card h-full rounded-sm overflow-hidden flex flex-col border border-[#C4CCD6]/15 transition-all duration-300 hover:-translate-y-1 hover:border-[#1769FF]/60 hover:shadow-[0_24px_60px_-20px_rgba(23,105,255,0.32)]"
                     >
                       <button
                         type="button"
                         onClick={() => setPreviewCategory(cat)}
-                        className={`relative block shrink-0 bg-[#030509] text-left cursor-pointer ${
-                          isLead ? "w-full sm:w-[54%] flex items-center" : "w-full"
-                        }`}
+                        className="relative block w-full shrink-0 bg-[#030509] text-left cursor-pointer"
                         aria-label={`View details for ${cat.name}`}
                       >
                         <div className="relative w-full aspect-[4/5] overflow-hidden">
@@ -275,8 +258,8 @@ export function ProductsSection({
                             alt={`${cat.name} automotive category preview`}
                             fill
                             unoptimized={imgSrc.startsWith("/api/media/")}
-                            sizes={isLead ? "(max-width: 1024px) 100vw, 25vw" : "(max-width: 768px) 100vw, 25vw"}
-                            className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                           />
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030509] via-[#030509]/15 to-transparent opacity-85" />
                           <div className="pointer-events-none absolute inset-0 bg-[#1769FF]/0 transition-colors duration-300 group-hover:bg-[#1769FF]/14" />
@@ -290,24 +273,20 @@ export function ProductsSection({
                         </div>
                       </button>
 
-                      <div
-                        className={`flex flex-1 min-w-0 flex-col justify-between p-5 space-y-4 ${
-                          isLead ? "sm:p-6" : ""
-                        }`}
-                      >
+                      <div className="flex flex-1 min-w-0 flex-col justify-between p-5 sm:p-6 gap-4">
                         <div className="space-y-2">
                           <span className="block font-mono-spec text-[10px] tracking-[0.18em] uppercase text-[#8FCBFF]">
                             Illustrative Preview
                           </span>
-                          <h3 className="font-display text-lg sm:text-xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors">
+                          <h3 className="font-display text-lg sm:text-xl font-semibold text-white group-hover:text-[#8FCBFF] transition-colors line-clamp-2">
                             {cat.name}
                           </h3>
-                          <p className="text-xs sm:text-sm leading-relaxed text-[#8994A5]">
+                          <p className="text-xs sm:text-sm leading-relaxed text-[#8994A5] line-clamp-2">
                             {cat.description}
                           </p>
                         </div>
 
-                        <div className="pt-4 border-t border-[#C4CCD6]/10 flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="pt-4 border-t border-[#C4CCD6]/12 flex flex-wrap items-center justify-between gap-2.5 mt-auto">
                           <button
                             type="button"
                             onClick={() => setPreviewCategory(cat)}
